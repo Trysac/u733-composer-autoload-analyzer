@@ -1,0 +1,16 @@
+# composer-autoload-analyzer
+
+> Finds classes that Composer cannot load: PSR-4 paths that do not match, orphan files, duplicated classes and case differences Composer package `trysac/u733-composer-autoload-analyzer`, namespace `Trysac\ComposerAutoloadAnalyzer`, MIT
+> licensed, PHP >= 8.4, standard library only.
+
+## Docs
+
+- [README](README.md): problem, install, usage example
+- [AGENTS](AGENTS.md): commands, folder map, conventions, limits
+- [Architecture](docs/ARCHITECTURE.md): shape of the library and its public API
+- [Testing](docs/TESTING.md): how to run and extend the tests
+
+## Optional
+
+- [Stack](docs/STACK.md): tools used and discarded
+- [Changelog](CHANGELOG.md): release history
