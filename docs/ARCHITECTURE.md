@@ -1,31 +1,13 @@
 # Architecture
 
-## Purpose
+`Analyzer` orchestrates the scan. It resolves the project root, reads and size-checks `composer.json`, decodes the JSON, builds an `AutoloadMap`, validates the PSR-4 prefixes and directories, lists PHP files excluding directories named `vendor` and `.git`, parses declarations with `nikic/php-parser`, and compares each declaration against the configured PSR-4 prefixes and the other autoload rules. Problems are collected as `Problem` objects and returned in a `Report`. `AutoloadConfigException` carries a machine-readable error code for unusable configuration.
 
-`trysac/u733-composer-autoload-analyzer` is a small, dependency-free PHP library: Finds classes that Composer cannot load: PSR-4 paths that do not match, orphan files, duplicated classes and case differences
+Key decisions:
 
-## Shape
-
-```text
-caller code --> namespace Trysac\ComposerAutoloadAnalyzer (src/, PSR-4)
-                    |
-                    +-- final classes with static, pure functions; no I/O, no global mutable state
-                    +-- @internal helpers (optional)
-```
-
-- **Public API**: every public class, method, constant and property under `src/` that is not
-  marked `@internal`. Internal helpers may change without a major version.
-- **Errors**: invalid input throws an `\InvalidArgumentException` subclass of the library (such as
-  `BlankInputException`) documented with `@throws`. The library never echoes, exits or changes
-  global state (ini settings, error handlers, the locale).
-- **Side effects**: none. If a feature needs I/O, accept a stream resource, a string or a small
-  interface instead of opening resources, and record the choice in an ADR.
-
-## Quality contract
-
-`scripts/check.php` is the single definition of the gates; `fabrica.json` tells the factory and CI
-how to run it. See [TESTING.md](TESTING.md).
-
-## Decisions
-
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+- PSR-4 prefixes are tried from the longest to the shortest, as Composer does; the longest one gives the expected path.
+- `autoload` and `autoload-dev` are merged, because Composer loads both for the root package.
+- Classmap and exclusion patterns accept Composer's `*` and `**`; a file covered by `classmap` or `files` gives no PSR-4 problem.
+- Case sensitivity is checked by comparing the expected relative path with the actual file path string, independent of the underlying filesystem.
+- Classmap, files and exclude-from-classmap are respected during orphan detection.
+- `Report` sorts problems by type, path and message; `Report::toJson()` emits pretty JSON with forward slashes and unescaped slashes and Unicode.
+- PHP files larger than 5,000,000 bytes are skipped and parse errors are ignored.
