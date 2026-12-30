@@ -1,27 +1,20 @@
-# Security notes
+# Security
 
-## Threat model
+`composer-autoload-analyzer` reads local files only. It does not execute analyzed PHP code, load classes, access the network, or write files.
 
-`trysac/u733-composer-autoload-analyzer` is a pure library without I/O. The main risks are:
+## Defended
 
-- **Supply chain**: a compromised Composer package, plugin or CI action. Mitigation: standard
-  library only, every package pinned by the committed `composer.lock`, Composer plugins disabled
-  (`allow-plugins: false`), `composer audit` (Packagist security advisories) and OSV-Scanner over
-  `composer.lock` in the gates, Dependabot weekly updates, actions pinned by commit SHA, minimal
-  workflow permissions.
-- **Leaked secrets**: tokens committed by mistake. Mitigation: `gitleaks` runs in the local gates
-  and in CI; `.env` and `auth.json` files are never committed.
-- **Insecure code**: code evaluation, command injection, object injection through
-  `unserialize()`, disabled TLS verification. Mitigation: PHPStan at level max with the strict
-  rules, `declare(strict_types=1)` everywhere, and the factory's Semgrep rules
-  (`.semgrep/factory-rules.yml`, `nosemgrep` ignored); fix the code instead of silencing it.
-- **Untrusted input**: callers may pass hostile strings. Mitigation: validate input and throw
-  explicit, documented exceptions; never `unserialize()` untrusted data; never build a shell
-  command line from data.
+- `composer.json` is checked for readability and limited to 1,000,000 bytes. Larger files throw `AutoloadConfigException` with code `composer-json-too-large`.
+- Invalid JSON and malformed `autoload` shapes throw `AutoloadConfigException` with code `invalid-json`.
+- A project root that is not a readable directory throws `project-root-not-dir`; a missing or unreadable `composer.json` throws `composer-json-not-readable`.
+- PHP files larger than 5,000,000 bytes are skipped.
+- PHP parse errors are ignored, so malformed PHP files do not stop the scan.
+- Recursive scanning skips directories named `vendor` and `.git`.
 
-## Publishing
+## Not defended
 
-Releases are git tags; publishing on Packagist needs an account linked to this repository, whose
-credentials are never stored in the repository.
-
-To report a vulnerability, see [SECURITY.md](../SECURITY.md).
+- The analyzer is not a sandbox. It parses files with `nikic/php-parser`; a parser vulnerability is outside this tool's control.
+- It does not limit the number of PHP files, total scan size, or directory depth. Very large trees can consume time and memory.
+- It does not validate that the optional `$composerJsonPath` is inside `$projectRoot`.
+- It does not redact paths, class names or messages from the report; `Report::toJson()` can expose them to anyone who receives the output.
+- It does not detect or prevent malicious PHP syntax beyond ignoring parser errors.

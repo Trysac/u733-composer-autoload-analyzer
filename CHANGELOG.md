@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added Composer autoload analyzer with PSR-4 validation, orphan detection, duplicate class detection, and deterministic JSON report.
 - Initial project structure from the factory utility template.

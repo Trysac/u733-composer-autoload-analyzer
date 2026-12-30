@@ -1,37 +1,25 @@
 # Testing
 
-## Running
+Run all tests:
 
-```sh
-php vendor/bin/phpunit   # PHPUnit tests, property tests included
-php scripts/check.php    # every gate, as CI and the factory run it
+```bash
+php vendor/bin/phpunit
 ```
 
-## Policy
+Coverage:
 
-- Line coverage of `src/` (measured by PHPUnit with pcov or Xdebug) must stay at or above 80 %;
-  the gate fails below it.
-- Tests exercise the public API. They assert every observable effect: returned values, thrown
-  exceptions (`expectException`) and their messages.
-- Property tests state invariants such as idempotence or round trips: a data provider generates
-  inputs with `Random\Randomizer` over a seeded `Mt19937` engine, so every run checks the same cases.
-- Each bug fix starts with a failing test that reproduces it.
-- Tests are deterministic: no network, no wall clock, no dependence on test order (PHPUnit runs
-  them in random order).
+```bash
+php scripts/check.php tests
+```
 
-## Tiers
+Test files:
 
-- Local tier (every gate run, coverage measured here): unit and property tests, plus conformance
-  on small fixtures kept in the repository.
-- CI tier: conformance that needs an external tool or a download. Mark the test class or method
-  with `#[Group('conformance')]`; the tests gate excludes the group (`--exclude-group
-  conformance`) unless `scripts/check.php` runs with `FABRICA_CI=1`, while PHPStan always
-  analyses it. The CI `conformance` job sets `FABRICA_CI=1` and runs the full suite. Tools are
-  installed by the optional `ci/conformance-setup.sh` (bash, CI only; verify every download
-  against a pinned SHA-256), and tests call `self::markTestSkipped()` with a clear message when
-  their tool is missing.
+- `tests/AnalyzerTest.php` — real projects in a temporary folder for each problem type, prefix order and fallback, `autoload-dev`, root and nested directories, classmap wildcards, deterministic `Report::toJson()`, agreement with a real PSR-4 loader, the README example, and `AutoloadConfigException` on invalid JSON.
+- `tests/ProjectFolder.php` — writes those projects and deletes them after each test.
+- `tests/AutoloadMapTest.php` — normalization of `psr-4`, `classmap`, `files` and `exclude-from-classmap`, and an exception on invalid `psr-4`.
+- `tests/AutoloadConfigExceptionTest.php` — `getErrorCode()`, message and exception code.
+- `tests/ProblemReportTest.php` — `Problem` properties, `Report` sorting and deterministic JSON.
+- `tests/TextTest.php` — an empty `Report::toJson()` returns `[]`.
+- `tests/FixtureDetectionTest.php` — copies the 8 files of `tests/fixtures/autoload_cases/` into the wrong folder and checks the exact list of problems. `Foo::class`, an anonymous class, and the word class in a string or comment give none.
 
-## Layout
-
-Tests live in `tests/` in the namespace `Trysac\ComposerAutoloadAnalyzer\Tests`, one `*Test.php` class per
-area. Fixtures and golden files go in `tests/fixtures/` (read them with `__DIR__ . '/fixtures/...'`).
+Tests run locally against temporary directories and do not use the network or a remote service. No property-based tests exist.
